@@ -23,7 +23,7 @@ Settings are not shared with the built-in plugin: set `extraRepos` and
 ## Install
 
 ```sh
-bb plugin install git:https://github.com/abashev/bb-plugin-github-aa.git@^0.4.0
+bb plugin install git:https://github.com/abashev/bb-plugin-github-aa.git@^0.4.1
 bb plugin disable github
 ```
 
