@@ -233,7 +233,7 @@ afterEach(() => {
 
 async function loadPlugin(extraRepos = "acme/widgets") {
   const host = createFakePluginHost({
-    pluginId: "github",
+    pluginId: "github-aa",
     settings: { extraRepos },
   });
   await plugin(host.bb);
@@ -310,8 +310,8 @@ describe("github plugin RPC behavior", () => {
 
     const help = await harness.runCli(["--help"]);
     expect(help.exitCode).toBe(0);
-    expect(help.stdout).toContain("bb github issues");
-    expect(help.stdout).toContain("bb github sync");
+    expect(help.stdout).toContain("bb github-aa issues");
+    expect(help.stdout).toContain("bb github-aa sync");
   });
 
   it("rejects a malformed repository or item number when starting work", async () => {
@@ -336,7 +336,7 @@ describe("github plugin RPC behavior", () => {
     };
     const shared = checkout("shared", "git@github.com:acme/widgets.git");
     const host = createFakePluginHost({
-      pluginId: "github",
+      pluginId: "github-aa",
       settings: { extraRepos: "acme/extra" },
       sdk: {
         projects: {
@@ -380,7 +380,7 @@ describe("github plugin RPC behavior", () => {
     };
     const requestedKeys: string[][] = [];
     const host = createFakePluginHost({
-      pluginId: "github",
+      pluginId: "github-aa",
       settings: { extraRepos: "acme/widgets" },
       sdk: {
         threads: {

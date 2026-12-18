@@ -10,19 +10,14 @@
     "skipLibCheck": true,
     "types": ["node"],
     "paths": {
-      "@/components/ui/icon": [
-        "../../packages/plugin-registry/flavors/components/ui/icon.tsx"
-      ],
-      "@/*": ["../../packages/shared-ui/src/*"]
+      "@/*": ["./*"]
     }
   },
   "include": [
-    "server.ts",
-    "*.test.ts",
-    "*.test.tsx",
-    "app.tsx",
-    "vitest.config.ts",
+    "*.ts",
+    "*.tsx",
     "components",
+    "lib",
     "testing"
   ]
 }

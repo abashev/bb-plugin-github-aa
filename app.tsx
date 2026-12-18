@@ -148,13 +148,23 @@ function useSpawn(): {
   const rpc = useRpc<typeof githubRpcContract>();
   const navigate = useBbNavigate();
   const [spawningKey, setSpawningKey] = useState<string | null>(null);
+  // Opens bb's New thread screen with the prompt instead of starting the
+  // thread, so the project, provider, model and account can be checked first.
   const spawn = useCallback(
     (method: "startWork" | "startReview", repo: string, number: number) => {
       setSpawningKey(`${repo}#${number}`);
       rpc
-        .call(method, { repo, number })
-        .then((result) => {
-          navigate.toThread(result.threadId);
+        .call(method === "startWork" ? "draftWork" : "draftReview", {
+          repo,
+          number,
+        })
+        .then((draft) => {
+          navigate.toCompose({
+            projectId: draft.projectId,
+            initialPrompt: draft.prompt,
+            experimental_replacePrompt: true,
+            focusPrompt: true,
+          });
         })
         .catch((error: unknown) => toast.error(errorText(error)))
         .finally(() => setSpawningKey(null));
@@ -1096,7 +1106,7 @@ function IssueDetailView({
           disabled={spawningKey !== null}
           onClick={() => spawn("startWork", repo, number)}
         >
-          {spawningKey !== null ? "Starting…" : "Send agent"}
+          {spawningKey !== null ? "Opening…" : "Send agent"}
         </Button>
       </div>
 
@@ -1735,7 +1745,7 @@ function PullDetailView({
           disabled={spawningKey !== null}
           onClick={() => spawn("startReview", repo, number)}
         >
-          {spawningKey !== null ? "Starting…" : "Review with agent"}
+          {spawningKey !== null ? "Opening…" : "Review with agent"}
         </Button>
       </div>
 

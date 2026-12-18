@@ -1,32 +1,19 @@
 {
-  "name": "bb-plugin-github",
-  "version": "0.2.1",
-  "description": "Browse GitHub issues and pull requests in BB, then send them to agents.",
-  "private": true,
-  "license": "MIT",
-  "homepage": "https://github.com/get-bb/bb#readme",
-  "bugs": {
-    "url": "https://github.com/get-bb/bb/issues"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/get-bb/bb.git",
-    "directory": "plugins/github"
-  },
-  "type": "module",
-  "files": [
-    "dist",
-    "server.ts",
-    "app.tsx",
-    "components",
-    "README.md"
+  "name": "bb-plugin-github-aa",
+  "version": "0.4.0",
+  "keywords": [
+    "bb-plugin",
+    "github",
+    "issues",
+    "pull-requests"
   ],
+  "type": "module",
   "engines": {
-    "bb": ">=0.0",
+    "bb": ">=0.52.0",
     "bbPluginSdk": ">=0.6.233"
   },
   "bb": {
-    "name": "GitHub",
+    "name": "GitHub [AA]",
     "description": "Browse GitHub issues and pull requests in BB, then send them to agents.",
     "branding": {
       "icon": "Github"
@@ -34,40 +21,46 @@
     "server": "./server.ts",
     "app": "./app.tsx"
   },
-  "keywords": [
-    "bb-plugin"
-  ],
-  "scripts": {
-    "build": "node --conditions=source --import tsx ../../scripts/build-official-plugins.mjs github",
-    "typecheck": "tsrs --noEmit",
-    "lint:type-aware": "oxlint -c ../../.oxlintrc.type-aware.json",
-    "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist .",
-    "test": "vitest run --config vitest.config.ts",
-    "prepare:bundled": "bb-plugin-build prepare-bundled"
+  "dependencies": {
+    "@radix-ui/react-slot": "^1.5.1",
+    "@radix-ui/react-tabs": "^1.2.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@bb/plugin-build": "workspace:*",
-    "@get-bb/plugin-sdk": "workspace:*",
+    "@get-bb/plugin-sdk": "0.6.255",
+    "@radix-ui/react-dropdown-menu": "^2.2.2",
+    "@radix-ui/react-select": "^2.4.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^22.20.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "better-sqlite3": "13.0.3",
+    "better-sqlite3": "^13.0.3",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "cron-parser": "^5.10.7",
-    "hono": "4.13.23",
+    "hono": "^4.13.23",
     "jsdom": "^29.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sonner": "^2.0.8",
-    "tsrs": "0.18.0-ts7.1.0-dev.20260929",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vite": "^8.4.1",
+    "tailwind-merge": "^3.7.3",
+    "typescript": "^5.9.0",
     "vitest": "^5.1.2"
   },
-  "dependencies": {
-    "@bb/shared-ui": "workspace:*",
-    "zod": "^4.6.7"
-  }
+  "bbMarketplace": {
+    "category": "code-and-reviews"
+  },
+  "scripts": {
+    "build": "bb plugin build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/abashev/bb-plugin-github-aa.git"
+  },
+  "description": "GitHub issues and pull requests inside BB, with one-click agent dispatch. Based on bb's official GitHub plugin."
 }

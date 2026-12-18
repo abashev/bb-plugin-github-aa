@@ -6,7 +6,7 @@ export default defineConfig({
     globalSetup: ["@get-bb/plugin-sdk/testing/vitest-global-setup"],
     silent: "passed-only",
     testTimeout: 15_000,
-    name: "bb-plugin-github",
+    name: "bb-plugin-github-aa",
     include: ["**/*.test.{ts,tsx}"],
     exclude: ["node_modules/**"],
   },

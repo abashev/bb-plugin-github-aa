@@ -9,6 +9,7 @@ import {
   cliCommand,
   defineCli,
   type BbPluginApi,
+  type MessageDispatchHookContext,
   experimental_sliceUtf16Head as sliceUtf16Head,
 } from "@get-bb/plugin-sdk";
 import { z } from "zod";
@@ -23,7 +24,7 @@ const CLOSED_PR_PAGE = 30;
 
 const GH_HINT =
   "Install the GitHub CLI (https://cli.github.com) and run `gh auth login`, " +
-  "then `bb plugin reload github`.";
+  "then `bb plugin reload github-aa`.";
 
 const repoNameSchema = z.string().regex(/^[\w.-]+\/[\w.-]+$/);
 const itemNumberSchema = z.number().int().positive();
@@ -58,6 +59,10 @@ const syncResultSchema = z
   })
   .strict();
 const okResultSchema = z.object({ ok: z.literal(true) }).strict();
+/** A prepared but unsent agent prompt: the app opens bb's New thread screen with it. */
+const draftOutputSchema = z
+  .object({ projectId: z.string().min(1), prompt: z.string().min(1) })
+  .strict();
 const commentSchema = z
   .object({ author: z.string(), body: z.string(), createdAt: z.string() })
   .strict();
@@ -265,6 +270,14 @@ export const githubRpcContract = defineRpcContract({
   startReview: {
     input: itemInputSchema,
     output: z.object({ threadId: z.string().min(1) }).strict(),
+  },
+  draftWork: {
+    input: itemInputSchema,
+    output: draftOutputSchema,
+  },
+  draftReview: {
+    input: itemInputSchema,
+    output: draftOutputSchema,
   },
   listLinks: {
     input: z.null(),
@@ -1000,11 +1013,11 @@ export default async function plugin(bb: BbPluginApi) {
     );
   }
 
-  async function spawnOnItem(
+  async function buildItemPrompt(
     kind: "issue" | "pr",
     repo: string,
     number: number,
-  ): Promise<{ threadId: string }> {
+  ): Promise<{ projectId: string; prompt: string; title: string; ref: string }> {
     const item = getCachedItem(kind, repo, number);
     const title = item?.title ?? `${kind === "pr" ? "PR" : "issue"} #${number}`;
     const projectId = await resolveProjectId(repo);
@@ -1035,6 +1048,19 @@ export default async function plugin(bb: BbPluginApi) {
               "Summarize your findings with file/line references. Do not push " +
               "changes or post to GitHub unless asked.",
           ].join("\n");
+    return { projectId, prompt, title, ref };
+  }
+
+  async function spawnOnItem(
+    kind: "issue" | "pr",
+    repo: string,
+    number: number,
+  ): Promise<{ threadId: string }> {
+    const { projectId, prompt, title, ref } = await buildItemPrompt(
+      kind,
+      repo,
+      number,
+    );
     const thread = await bb.sdk.threads.spawn({
       projectId,
       environment: { type: "project-default" },
@@ -1051,6 +1077,81 @@ export default async function plugin(bb: BbPluginApi) {
     bb.log.info(`spawned thread ${thread.id} for ${kind} ${ref}`);
     return { threadId: thread.id };
   }
+
+  // Send agent / Review with agent open bb's New thread screen with the prompt
+  // instead of starting a thread, so the user can check the project, provider,
+  // model and account first. The thread id is unknown until the user sends, so
+  // the button leaves a pending intent and the message.dispatch hook links the
+  // first new thread whose first message names the same issue or PR.
+  const PENDING_DRAFT_TTL_MS = 24 * 60 * 60_000;
+  const pendingDrafts = new Map<
+    string,
+    { kind: "issue" | "pr"; repo: string; number: number; at: number }
+  >();
+
+  async function draftOnItem(
+    kind: "issue" | "pr",
+    repo: string,
+    number: number,
+  ): Promise<{ projectId: string; prompt: string }> {
+    const { projectId, prompt, ref } = await buildItemPrompt(
+      kind,
+      repo,
+      number,
+    );
+    pendingDrafts.set(ref, { kind, repo, number, at: Date.now() });
+    return { projectId, prompt };
+  }
+
+  function mentionsRef(text: string, ref: string): boolean {
+    let from = 0;
+    for (;;) {
+      const index = text.indexOf(ref, from);
+      if (index < 0) return false;
+      const next = text.charCodeAt(index + ref.length);
+      if (!(next >= 48 && next <= 57)) return true;
+      from = index + 1;
+    }
+  }
+
+  function linkDraftedThread(context: MessageDispatchHookContext): void {
+    if (pendingDrafts.size === 0) return;
+    if (context.attempt !== "start-turn" || context.thread.status !== "pending")
+      return;
+    const now = Date.now();
+    for (const [ref, draft] of pendingDrafts) {
+      if (now - draft.at > PENDING_DRAFT_TTL_MS) {
+        pendingDrafts.delete(ref);
+        continue;
+      }
+      if (!mentionsRef(context.input.text, ref)) continue;
+      pendingDrafts.delete(ref);
+      const threadId = context.thread.id;
+      void addLink({
+        kind: draft.kind,
+        repo: draft.repo,
+        number: draft.number,
+        threadId,
+        createdAt: new Date(now).toISOString(),
+      }).then(
+        () => bb.log.info(`linked thread ${threadId} to ${draft.kind} ${ref}`),
+        (error: unknown) =>
+          bb.log.warn(`could not link thread ${threadId} to ${ref}: ${String(error)}`),
+      );
+      return;
+    }
+  }
+
+  // Never blocks or vetoes a send: the check is synchronous and in memory, and
+  // the link is written after the hook has answered.
+  bb.experimental_hooks.on("message.dispatch", (context) => {
+    try {
+      linkDraftedThread(context);
+    } catch (error) {
+      bb.log.warn(`draft link check failed: ${String(error)}`);
+    }
+    return { action: "proceed" };
+  });
 
   let viewerCache: { login: string; fetchedAt: number } | null = null;
 
@@ -1581,6 +1682,14 @@ export default async function plugin(bb: BbPluginApi) {
       return await spawnOnItem("pr", repo, number);
     },
 
+    async draftWork({ repo, number }) {
+      return await draftOnItem("issue", repo, number);
+    },
+
+    async draftReview({ repo, number }) {
+      return await draftOnItem("pr", repo, number);
+    },
+
     async listLinks() {
       return { links: await listAllLinks() };
     },
@@ -1708,7 +1817,7 @@ export default async function plugin(bb: BbPluginApi) {
           ? "List cached open pull requests"
           : "List cached open issues",
       description:
-        "Reads the local cache only; run `bb github sync` to refresh it from GitHub.",
+        "Reads the local cache only; run `bb github-aa sync` to refresh it from GitHub.",
       positionals: [
         {
           name: "repo",
@@ -1741,7 +1850,7 @@ export default async function plugin(bb: BbPluginApi) {
         if (items.length === 0) {
           return {
             exitCode: 0,
-            stdout: "Nothing cached. Run `bb github sync` first.",
+            stdout: "Nothing cached. Run `bb github-aa sync` first.",
           };
         }
         return {
@@ -1759,7 +1868,7 @@ export default async function plugin(bb: BbPluginApi) {
 
   bb.cli.register(
     defineCli({
-      name: "github",
+      name: "github-aa",
       summary: "Browse tracked GitHub repos, issues, and PRs",
       description:
         "Tracked repositories come from attached projects' GitHub remotes plus the extraRepos setting.",
