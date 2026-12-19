@@ -29,6 +29,8 @@ bb plugin disable github
 
 Or install **GitHub [AA]** from bb's plugin store.
 
+![GitHub panel, Issues tab: open issues across tracked repositories with labels, status and a Start button for each](docs/issues-list.png)
+
 ## What it does
 
 - **Sidebar panel** (GitHub logo, full width): Issues and Pull requests tabs

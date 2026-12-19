@@ -7,6 +7,8 @@ GitHub [AA] is a fork of bb's official [GitHub plugin](https://github.com/get-bb
 - Send agent and Review with agent open bb's New thread screen with the project and prompt filled in, instead of starting a thread right away.
 - Its own id and command, `github-aa` and `bb github-aa`. Turn off the built-in GitHub plugin, or both poll GitHub and show two panels. Settings are not shared, so set Extra repositories and Default project again.
 
+![GitHub panel, Issues tab: open issues across tracked repositories with labels, status and a Start button for each](https://raw.githubusercontent.com/abashev/bb-plugin-github-aa/main/docs/issues-list.png)
+
 ## What you get
 
 - A GitHub panel with Issues and Pull requests tabs across every tracked repository. It has a repository filter and a New issue form.
